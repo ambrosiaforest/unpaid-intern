@@ -2,7 +2,6 @@ use dotenv;
 use poise::serenity_prelude as serenity;
 use rand;
 use std::time::Instant;
-//use unpaid_intern::{create_database, get_balance, insert_user, query_users, set_balance};
 use unpaid_intern as db;
 
 struct Data {}
