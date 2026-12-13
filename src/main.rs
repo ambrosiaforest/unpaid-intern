@@ -1,10 +1,9 @@
 use dotenv;
-use poise::CreateReply;
 use poise::serenity_prelude as serenity;
 use rand;
-use serenity::CreateEmbed;
 use std::time::Instant;
-use unpaid_intern::{create_database, get_balance, insert_user, query_users, set_balance};
+//use unpaid_intern::{create_database, get_balance, insert_user, query_users, set_balance};
+use unpaid_intern as db;
 
 struct Data {}
 type Error = Box<dyn std::error::Error + Send + Sync>;
@@ -15,10 +14,10 @@ pub async fn balance(ctx: Context<'_>) -> Result<(), Error> {
     let user = ctx.author().id.to_string();
     let name = ctx.author().name.to_string();
 
-    let balance = match get_balance(&user) {
+    let balance = match db::get_balance(&user) {
         Ok(Some(b)) => b,
         Ok(None) => {
-            let _ = insert_user(&user, 2000);
+            let _ = db::insert_user(&user, 2000);
             2000
         }
         Err(_) => 0,
@@ -27,9 +26,11 @@ pub async fn balance(ctx: Context<'_>) -> Result<(), Error> {
     let title = format!("{name}'s Balance");
     let description = format!("${balance}");
 
-    let embed = CreateEmbed::new().title(title).description(description);
+    let embed = serenity::CreateEmbed::new()
+        .title(title)
+        .description(description);
 
-    let builder = CreateReply::default().embed(embed);
+    let builder = poise::CreateReply::default().embed(embed);
 
     ctx.send(builder).await?;
 
@@ -53,10 +54,10 @@ pub async fn cointoss(
         _ => -1,
     };
 
-    let balance = match get_balance(&user) {
+    let balance = match db::get_balance(&user) {
         Ok(Some(b)) => b,
         Ok(None) => {
-            let _ = insert_user(&user, 2000);
+            let _ = db::insert_user(&user, 2000);
             2000
         }
         Err(_) => 0,
@@ -85,10 +86,12 @@ pub async fn cointoss(
         (title, description)
     };
 
-    let embed = CreateEmbed::new().title(title).description(description);
-    let builder = CreateReply::default().embed(embed);
+    let embed = serenity::CreateEmbed::new()
+        .title(title)
+        .description(description);
+    let builder = poise::CreateReply::default().embed(embed);
 
-    let _ = set_balance(&user, balance + winnings)?;
+    let _ = db::set_balance(&user, balance + winnings)?;
 
     ctx.send(builder).await?;
     Ok(())
@@ -129,7 +132,7 @@ async fn say(ctx: Context<'_>, #[description = "text to say"] text: String) -> R
     let builder = serenity::CreateMessage::new().content(text);
     let _ = channel_id.send_message(&http, builder).await?;
 
-    let reply = CreateReply::default()
+    let reply = poise::CreateReply::default()
         .content("Message sent successfully!")
         .ephemeral(true);
 
@@ -172,9 +175,9 @@ async fn main() {
         })
         .build();
 
-    let _ = create_database();
+    let _ = db::create_database();
 
-    let _ = query_users();
+    let _ = db::query_users();
 
     let activity = serenity::ActivityData::custom("jorkin it");
 
